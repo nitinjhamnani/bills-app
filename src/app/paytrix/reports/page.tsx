@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeftRight, BadgeCheck, Building2, Percent, Store, Users } from "lucide-react";
+import { ArrowLeftRight, BadgeCheck, Building2, IndianRupee, Percent, Store, Users } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ReportCatalog } from "@/components/reports/ReportCatalog";
 import { getUser } from "@/lib/auth";
@@ -57,6 +57,18 @@ export default function OrganisationReportsPage() {
                       label: "Vendor commission",
                       description: "Commission received from each vendor in the period, and what is still pending.",
                       icon: Percent,
+                    },
+                    {
+                      href: "/paytrix/reports/cashback-statement",
+                      label: "Cashback statement",
+                      description: "Cashback earned and approved redeems, for every wallet or one wallet.",
+                      icon: IndianRupee,
+                    },
+                    {
+                      href: "/paytrix/reports/cashback-summary",
+                      label: "Cashback by wallet",
+                      description: "What each corporate and salesperson earned and redeemed, and what is available now.",
+                      icon: IndianRupee,
                     },
                   ],
                 },

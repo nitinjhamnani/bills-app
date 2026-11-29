@@ -299,7 +299,7 @@ export function ClientDirectory({ clientType }: { clientType: ClientType }) {
         </div>
 
         {loading ? (
-          <TableSkeleton cols={6} />
+          <TableSkeleton cols={corporate ? 6 : 7} />
         ) : filteredClients.length === 0 ? (
           <EmptyState
             icon={Building2}
@@ -326,7 +326,7 @@ export function ClientDirectory({ clientType }: { clientType: ClientType }) {
                 columns={
                   corporate
                     ? ["Corporate", "Code", "Contact person", "Status", "Onboarded", ""]
-                    : ["Vendor", "Code", "Contact person", "Status", "Onboarded", ""]
+                    : ["Vendor", "Code", "Contact person", "Status", "Daily limit", "Onboarded", ""]
                 }
               />
               <TBody>
@@ -410,6 +410,15 @@ export function ClientDirectory({ clientType }: { clientType: ClientType }) {
                           label={onboardingStatus(client).label}
                         />
                       </TD>
+                      {!corporate && (
+                        <TD className="text-xs font-semibold text-slate-900">
+                          {client.dailyAssignmentLimit == null ? (
+                            <span className="font-medium text-slate-400">No limit</span>
+                          ) : (
+                            inr(client.dailyAssignmentLimit)
+                          )}
+                        </TD>
+                      )}
                       <TD className="text-xs text-slate-500">
                         {formatOnboardedDateTime(client.createdAt)}
                       </TD>

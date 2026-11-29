@@ -15,6 +15,11 @@ import { useToast } from "@/components/ui/Toast";
 import { formatInr } from "@/lib/report-format";
 import type { SalesCorporate, SalesDashboard } from "@/lib/types";
 
+interface CashbackSummary {
+  pendingApproval: number;
+  remaining: number;
+}
+
 function progressLine(row: SalesCorporate) {
   return [
     `${row.unpaidCount} unpaid`,
@@ -28,11 +33,18 @@ function progressLine(row: SalesCorporate) {
 export default function SalesDashboardPage() {
   const toast = useToast();
   const [dashboard, setDashboard] = useState<SalesDashboard | null>(null);
+  const [cashback, setCashback] = useState<CashbackSummary | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiFetch<SalesDashboard>("/api/v1/paytrix/sales/dashboard")
-      .then(setDashboard)
+    Promise.all([
+      apiFetch<SalesDashboard>("/api/v1/paytrix/sales/dashboard"),
+      apiFetch<CashbackSummary>("/api/v1/paytrix/sales/cashback-summary"),
+    ])
+      .then(([nextDashboard, nextCashback]) => {
+        setDashboard(nextDashboard);
+        setCashback(nextCashback);
+      })
       .catch((err) =>
         toast.error(err instanceof ApiError ? err.message : "Failed to load dashboard"),
       )
@@ -49,14 +61,16 @@ export default function SalesDashboardPage() {
       />
 
       {loading ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <StatCardSkeleton />
+          <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
           <StatCardSkeleton />
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <StatCard
             label="Business done till date"
             value={formatInr(dashboard?.businessAmount ?? 0)}
@@ -74,6 +88,20 @@ export default function SalesDashboardPage() {
             label="Corporates"
             value={dashboard?.corporateCount ?? 0}
             icon={Building2}
+          />
+          <StatCard
+            label="Cashback wallet"
+            value={formatInr(cashback?.remaining ?? 0)}
+            trend="Available to request"
+            icon={IndianRupee}
+            tone="success"
+          />
+          <StatCard
+            label="Pending approval"
+            value={formatInr(cashback?.pendingApproval ?? 0)}
+            trend="Requested, waiting for Paytrix"
+            icon={Clock}
+            tone="warning"
           />
           <StatCard
             label="Bills in progress"

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Wallet,
+  IndianRupee,
   FileText,
   GitBranch,
   MessageCircle,
@@ -31,6 +32,7 @@ const CORPORATE_NAV: Array<NavLink & { roles?: Role[] }> = [
   { href: "/client/branches", label: "Branches", icon: GitBranch, group: "Management", roles: ["CORP_ADMIN"] },
   { href: "/client/users", label: "Users", icon: Users, group: "Management", roles: ["CORP_ADMIN"] },
   { href: "/client/reports", label: "Reports", icon: BarChart3, group: "Management", roles: ["CORP_ADMIN"] },
+  { href: "/client/earnings", label: "Cashback wallet", icon: IndianRupee, group: "Earnings", roles: ["CORP_ADMIN"] },
   { href: "/client/support", label: "Support", icon: MessageCircle, group: "Support & Settings" },
   { href: "/client/settings", label: "Settings", icon: Settings, group: "Support & Settings" },
 ];
@@ -50,9 +52,12 @@ function ClientShell({
   const [account, setAccount] = useState<ClientAccount | null>(null);
   const branchBlocked =
     user.role === "BRANCH_USER" &&
-    ["/client/wallet", "/client/reports", "/client/users", "/client/branches", "/client/rules"].some(
+    ["/client/wallet", "/client/reports", "/client/users", "/client/branches", "/client/rules", "/client/earnings"].some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     );
+  const earningsBlocked =
+    user.role !== "CORP_ADMIN" &&
+    (pathname === "/client/earnings" || pathname.startsWith("/client/earnings/"));
 
   useEffect(() => {
     apiFetch<ClientAccount>("/api/v1/client/account")
@@ -72,8 +77,8 @@ function ClientShell({
   }, [pending, pathname, router, user.role]);
 
   useEffect(() => {
-    if (branchBlocked) router.replace("/client/dashboard");
-  }, [branchBlocked, router]);
+    if (branchBlocked || earningsBlocked) router.replace("/client/dashboard");
+  }, [branchBlocked, earningsBlocked, router]);
 
   const badgeByHref: Record<string, number | undefined> = {
     "/client/my-payments": navCounts?.billPayments,
@@ -102,7 +107,7 @@ function ClientShell({
             This account is suspended. Paytrix has to reactivate it before you can transact.
           </div>
         )}
-        {branchBlocked ? null : children}
+        {branchBlocked || earningsBlocked ? null : children}
       </AppShell>
       {!pending && <ClientSupportFab unread={unread} />}
     </>

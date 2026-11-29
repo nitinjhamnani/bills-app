@@ -77,6 +77,9 @@ export interface Client {
   salesUserId?: string | null;
   salesPersonName?: string | null;
   branchCount?: number;
+  dailyAssignmentLimit?: number | null;
+  dailyAssignedAmount?: number | null;
+  dailyRemaining?: number | null;
 }
 
 export interface SalesCorporate {

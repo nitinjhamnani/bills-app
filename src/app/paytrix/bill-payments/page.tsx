@@ -642,7 +642,10 @@ export default function OrganisationBillPaymentsPage() {
           setChosenVendorId("");
           setSelectedIds(new Set());
         } else if (assigned > 0) {
-          toast.error(`Assigned ${assigned} of ${ids.length} bills.`);
+          const reason = result.find((line) => !line.willAssign)?.reason;
+          toast.error(reason
+            ? `Assigned ${assigned} of ${ids.length} bills. ${reason}`
+            : `Assigned ${assigned} of ${ids.length} bills.`);
           setAssignModalOpen(false);
           setSelectedIds(new Set());
         } else {
@@ -662,11 +665,14 @@ export default function OrganisationBillPaymentsPage() {
           setAssignLines(null);
           setSelectedIds(new Set());
         } else if (assigned > 0) {
-          toast.error(`Assigned ${assigned} of ${planned}. The rest no longer match a commission rule.`);
+          const reason = result.find((line) => !line.willAssign)?.reason;
+          toast.error(reason
+            ? `Assigned ${assigned} of ${planned}. ${reason}`
+            : `Assigned ${assigned} of ${planned}. The rest stayed with Paytrix.`);
           setAssignLines(result);
           setSelectedIds(new Set());
         } else {
-          toast.error("No selected bill matches a commission rule");
+          toast.error(result.find((line) => line.reason)?.reason ?? "No selected bill matches a commission rule");
           setAssignLines(result);
         }
       }

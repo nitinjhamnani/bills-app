@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Clock,
   FileText,
+  IndianRupee,
   MessageCircle,
   PackageCheck,
   Plus,
@@ -24,6 +25,45 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { OnboardingTracker, type CompanyDetails } from "@/components/OnboardingTracker";
 import type { ClientAccount, ClientAnalytics } from "@/lib/types";
+
+function CashbackTotals({ clientId }: { clientId: string }) {
+  const [summary, setSummary] = useState<{ pendingApproval: number; remaining: number } | null>(null);
+
+  useEffect(() => {
+    if (!clientId) return;
+    apiFetch<{ pendingApproval: number; remaining: number }>(`/api/v1/clients/${clientId}/cashback-summary`)
+      .then(setSummary)
+      .catch(() => setSummary({ pendingApproval: 0, remaining: 0 }));
+  }, [clientId]);
+
+  if (!summary) {
+    return (
+      <>
+        <StatCardSkeleton />
+        <StatCardSkeleton />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <StatCard
+        label="Cashback wallet"
+        value={inr(summary.remaining)}
+        trend="Available to request"
+        icon={Wallet}
+        tone="success"
+      />
+      <StatCard
+        label="Pending approval"
+        value={inr(summary.pendingApproval)}
+        trend="Requested, waiting for Paytrix"
+        icon={IndianRupee}
+        tone="warning"
+      />
+    </>
+  );
+}
 
 function inr(amount: number) {
   return `₹${amount.toLocaleString("en-IN")}`;
@@ -286,6 +326,7 @@ function CorporateDashboard() {
               icon={PackageCheck}
               tone="success"
             />
+            {canAct && <CashbackTotals clientId={clientId} />}
           </>
         )}
       </div>

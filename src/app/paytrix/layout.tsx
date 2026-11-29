@@ -16,6 +16,7 @@ import {
   BarChart3,
   BadgePercent,
   Banknote,
+  IndianRupee,
   ArrowLeftRight,
 } from "lucide-react";
 import { AuthGuard } from "@/components/AuthGuard";
@@ -34,6 +35,7 @@ const NAV: NavLink[] = [
   { href: "/paytrix/users", label: "Users", icon: Users, group: "Management" },
   { href: "/paytrix/bill-dues", label: "Bill Dues", icon: FileText, group: "Corporate" },
   { href: "/paytrix/disputes", label: "Bill Disputes", icon: AlertTriangle, group: "Corporate" },
+  { href: "/paytrix/cashback", label: "Cashback wallets", icon: IndianRupee, group: "Earnings" },
   { href: "/paytrix/vendor-rules", label: "Vendor Rules", icon: BadgePercent, group: "Vendors" },
   { href: "/paytrix/vendor-payments", label: "Vendor Payments", icon: Banknote, group: "Vendors" },
   { href: "/paytrix/ledger", label: "Ledger", icon: ArrowLeftRight, group: "Platform & Settings" },
@@ -59,7 +61,7 @@ function OrganisationShell({
     pathname === "/paytrix/profile";
   const adminOnlyBlocked =
     !isAdmin &&
-    ["/paytrix/users", "/paytrix/ledger", "/paytrix/transactions"].some(
+    ["/paytrix/users", "/paytrix/ledger", "/paytrix/transactions", "/paytrix/cashback"].some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     );
   const unread = useSupportUnreadCount(
@@ -80,11 +82,12 @@ function OrganisationShell({
   const nav = sales
     ? [
         { href: "/paytrix/sales", label: "Dashboard", icon: LayoutDashboard, exact: true },
+        { href: "/paytrix/sales/cashback", label: "Cashback wallet", icon: IndianRupee },
         { href: "/paytrix/sales/reports", label: "Reports", icon: BarChart3 },
       ]
     : NAV.filter(
         (item) =>
-          (item.href !== "/paytrix/ledger" && item.href !== "/paytrix/users") || isAdmin,
+          (item.href !== "/paytrix/ledger" && item.href !== "/paytrix/users" && item.href !== "/paytrix/cashback") || isAdmin,
       ).map((item) =>
         badgeByHref[item.href] !== undefined
           ? { ...item, badge: badgeByHref[item.href] }

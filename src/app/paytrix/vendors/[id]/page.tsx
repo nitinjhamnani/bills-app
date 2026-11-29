@@ -12,6 +12,7 @@ import {
   Check,
   Copy,
   Hash,
+  IndianRupee,
   Info,
   LayoutDashboard,
   Mail,
@@ -44,6 +45,7 @@ const VENDOR_TABS = [
   { key: "overview", label: "Overview", icon: LayoutDashboard },
   { key: "transactions", label: "Transactions", icon: Receipt },
   { key: "rules", label: "Vendor Rules", icon: BadgePercent },
+  { key: "limit", label: "Limit", icon: IndianRupee },
   { key: "users", label: "Users", icon: Users },
 ] as const;
 
@@ -55,6 +57,10 @@ const TAB_KEYS: readonly string[] = [
   ...VENDOR_TABS.map((t) => t.key),
   ABOUT_TAB.key,
 ];
+
+function inr(amount: number) {
+  return `₹${amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 function vendorInitials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -105,6 +111,9 @@ export default function VendorDetailPage() {
   const [editContactEmail, setEditContactEmail] = useState("");
   const [editContactPhone, setEditContactPhone] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const [limitOpen, setLimitOpen] = useState(false);
+  const [limitAmount, setLimitAmount] = useState("");
+  const [savingLimit, setSavingLimit] = useState(false);
 
   useEffect(() => {
     const currentRole = getUser()?.role;
@@ -162,6 +171,36 @@ export default function VendorDetailPage() {
     setEditContactPhone(vendor.contactPhone ?? "");
     setMenuOpen(false);
     setEditOpen(true);
+  }
+
+  function openLimitModal() {
+    if (!vendor) return;
+    setLimitAmount(vendor.dailyAssignmentLimit == null ? "" : String(vendor.dailyAssignmentLimit));
+    setLimitOpen(true);
+  }
+
+  async function saveLimit(event: React.FormEvent) {
+    event.preventDefault();
+    const trimmed = limitAmount.trim();
+    const amount = trimmed === "" ? null : Number(trimmed);
+    if (amount != null && (!Number.isFinite(amount) || amount < 0)) {
+      toast.error("Enter a limit of zero or more");
+      return;
+    }
+    setSavingLimit(true);
+    try {
+      const updated = await apiFetch<Client>(`/api/v1/paytrix/clients/${vendorId}/daily-limit`, {
+        method: "PATCH",
+        body: { amount },
+      });
+      setVendor(updated);
+      setLimitOpen(false);
+      toast.success(amount == null ? "Daily limit removed" : "Daily limit saved");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Could not save the daily limit");
+    } finally {
+      setSavingLimit(false);
+    }
   }
 
   async function saveEditDetails(event: React.FormEvent) {
@@ -233,7 +272,9 @@ export default function VendorDetailPage() {
 
   const name = loading ? "Loading…" : (vendor?.clientName ?? "Vendor");
   const awaitingActivation = vendor?.status === "PENDING";
-  const tabs = awaitingActivation ? [ABOUT_TAB] : VENDOR_TABS;
+  const tabs = awaitingActivation
+    ? [ABOUT_TAB]
+    : VENDOR_TABS.filter((item) => item.key !== "limit" || isAdmin);
   const shownTab: TabKey = awaitingActivation
     ? "about"
     : tabs.some((item) => item.key === tab)
@@ -525,6 +566,43 @@ export default function VendorDetailPage() {
           )}
           {shownTab === "transactions" && <VendorTransactionsTab clientId={vendorId} />}
           {shownTab === "rules" && <CommissionsTab vendorId={vendorId} />}
+          {shownTab === "limit" && isAdmin && vendor && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">Daily assignment limit</h2>
+                  <p className="mt-1 max-w-xl text-xs text-slate-500">
+                    Each assigned bill uses its amount until 12:00 am. A bill that does not fit stays with Paytrix.
+                  </p>
+                </div>
+                {isAdmin && (
+                  <Button size="sm" variant="outline" icon={<Pencil size={14} />} onClick={openLimitModal}>
+                    Edit
+                  </Button>
+                )}
+              </div>
+              <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3">
+                  <dt className="text-xs font-medium text-slate-500">Cap</dt>
+                  <dd className="mt-1 text-sm font-semibold text-slate-900">
+                    {vendor.dailyAssignmentLimit == null ? "No limit" : inr(vendor.dailyAssignmentLimit)}
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3">
+                  <dt className="text-xs font-medium text-slate-500">Used today</dt>
+                  <dd className="mt-1 text-sm font-semibold text-slate-900">
+                    {inr(vendor.dailyAssignedAmount ?? 0)}
+                  </dd>
+                </div>
+                <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3">
+                  <dt className="text-xs font-medium text-indigo-700/80">Remaining</dt>
+                  <dd className="mt-1 text-sm font-semibold text-indigo-950">
+                    {vendor.dailyAssignmentLimit == null ? "No limit" : inr(vendor.dailyRemaining ?? 0)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          )}
           {shownTab === "users" && <UsersTab clientId={vendorId} />}
         </div>
       )}
@@ -587,6 +665,35 @@ export default function VendorDetailPage() {
               setEditContactPhone(event.target.value.replace(/\D/g, "").slice(0, 10))
             }
             placeholder="9111111111"
+          />
+        </form>
+      </Modal>
+
+      <Modal
+        open={limitOpen}
+        onClose={savingLimit ? () => undefined : () => setLimitOpen(false)}
+        title="Daily assignment limit"
+        description="Leave the amount blank to remove the limit. Zero means this vendor receives no bills."
+        footer={
+          <>
+            <Button variant="outline" type="button" onClick={() => setLimitOpen(false)} disabled={savingLimit}>
+              Cancel
+            </Button>
+            <Button type="submit" form="vendor-daily-limit-form" loading={savingLimit}>
+              Save
+            </Button>
+          </>
+        }
+      >
+        <form id="vendor-daily-limit-form" onSubmit={saveLimit} className="flex flex-col gap-4">
+          <Field
+            label="Limit (₹)"
+            type="number"
+            min={0}
+            step="0.01"
+            value={limitAmount}
+            onChange={(event) => setLimitAmount(event.target.value)}
+            placeholder="No limit"
           />
         </form>
       </Modal>

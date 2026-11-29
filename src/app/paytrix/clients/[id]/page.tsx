@@ -46,6 +46,7 @@ import { BillsTab } from "./BillsTab";
 import { UsersTab } from "./UsersTab";
 import { BranchesTab } from "./BranchesTab";
 import { CommissionsTab } from "../../vendor-rules/CommissionsTab";
+import { CashbackRulesTab } from "./CashbackRulesTab";
 
 const CORPORATE_TABS = [
   { key: "overview", label: "Overview", icon: LayoutDashboard },
@@ -53,6 +54,7 @@ const CORPORATE_TABS = [
   { key: "branches", label: "Branches", icon: GitBranch },
   { key: "users", label: "Users", icon: Users },
   { key: "wallet", label: "Wallet", icon: Wallet },
+  { key: "cashback", label: "Cashback", icon: BadgePercent },
 ] as const;
 
 const VENDOR_TABS = [
@@ -295,7 +297,7 @@ export default function ClientDetailPage() {
       : [ABOUT_TAB]
     : vendor
       ? VENDOR_TABS
-      : CORPORATE_TABS;
+      : CORPORATE_TABS.filter((item) => item.key !== "cashback" || isAdmin);
   const shownTab: TabKey = awaitingActivation
     ? vendor && tab === "users"
       ? "users"
@@ -624,6 +626,7 @@ export default function ClientDetailPage() {
         )}
         {shownTab === "transactions" && vendor && <VendorTransactionsTab clientId={clientId} />}
         {shownTab === "wallet" && !vendor && <TransactionsTab clientId={clientId} />}
+        {shownTab === "cashback" && !vendor && <CashbackRulesTab corporateId={clientId} />}
         {shownTab === "bills" && <BillsTab clientId={clientId} clientType={client?.clientType} />}
         {shownTab === "rules" && <CommissionsTab vendorId={clientId} />}
         {shownTab === "users" && <UsersTab clientId={clientId} />}

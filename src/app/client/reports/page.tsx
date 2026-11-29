@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Clock, Wallet, History, PieChart, ArrowUpCircle, GitBranch } from "lucide-react";
+import { FileText, Clock, Wallet, History, PieChart, ArrowUpCircle, GitBranch, IndianRupee } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ReportCatalog } from "@/components/reports/ReportCatalog";
 
@@ -45,6 +45,17 @@ export default function ClientReportsPage() {
                 label: "Outstanding Bills",
                 description: "Bills fetched but not yet paid, right now.",
                 icon: Clock,
+              },
+            ],
+          },
+          {
+            title: "Earnings",
+            items: [
+              {
+                href: "/client/reports/cashback-statement",
+                label: "Cashback statement",
+                description: "Cashback earned and approved redeems, with the balance after each movement.",
+                icon: IndianRupee,
               },
             ],
           },
