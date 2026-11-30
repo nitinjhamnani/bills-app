@@ -55,10 +55,7 @@ function walletKey(wallet: CashbackWallet) {
 }
 
 function todayIso() {
-  const date = new Date();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
 
 function formatWhen(iso: string) {
@@ -68,6 +65,7 @@ function formatWhen(iso: string) {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Asia/Kolkata",
   });
 }
 
@@ -119,7 +117,7 @@ export default function CashbackWalletsPage() {
           current && ordered.some((row) => walletKey(row) === current) ? current : null,
         );
       })
-      .catch((err) => toast.error(err instanceof ApiError ? err.message : "Failed to load cashback wallets"))
+      .catch((err) => toast.error(err instanceof ApiError ? err.message : "Failed to load rewards wallets"))
       .finally(() => setLoading(false));
   }
 
@@ -195,15 +193,14 @@ export default function CashbackWalletsPage() {
     try {
       await apiFetch(`/api/v1/paytrix/cashback-wallets/${decision.id}/approve`, {
         method: "POST",
-        body: JSON.stringify(
+        body:
           decision.requestType === "BANK_SETTLEMENT"
             ? { mode, reference, paidOn }
             : {},
-        ),
       });
       toast.success(
         decision.requestType === "ADD_TO_WALLET"
-          ? "Cashback added to the bill wallet."
+          ? "Rewards added to the bill wallet."
           : "Bank settlement recorded.",
       );
       setDecision(null);
@@ -234,7 +231,7 @@ export default function CashbackWalletsPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <PageHeader
-        title="Cashback wallets"
+        title="Rewards wallets"
         description="Decide redeem requests, then open a wallet to see what it earned."
       />
 
@@ -458,10 +455,10 @@ export default function CashbackWalletsPage() {
               ) : visibleWallets.length === 0 ? (
                 <EmptyState
                   icon={Wallet}
-                  title={wallets.length === 0 ? "No cashback yet" : "No wallets match"}
+                  title={wallets.length === 0 ? "No rewards yet" : "No wallets match"}
                   description={
                     wallets.length === 0
-                      ? "A wallet appears when a corporate pays a bill that has a cashback rule."
+                      ? "A wallet appears when a corporate pays a bill that has a reward rule."
                       : "Try another name or type."
                   }
                 />

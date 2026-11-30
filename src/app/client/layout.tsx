@@ -32,7 +32,7 @@ const CORPORATE_NAV: Array<NavLink & { roles?: Role[] }> = [
   { href: "/client/branches", label: "Branches", icon: GitBranch, group: "Management", roles: ["CORP_ADMIN"] },
   { href: "/client/users", label: "Users", icon: Users, group: "Management", roles: ["CORP_ADMIN"] },
   { href: "/client/reports", label: "Reports", icon: BarChart3, group: "Management", roles: ["CORP_ADMIN"] },
-  { href: "/client/earnings", label: "Cashback wallet", icon: IndianRupee, group: "Earnings", roles: ["CORP_ADMIN"] },
+  { href: "/client/earnings", label: "Rewards wallet", icon: IndianRupee, group: "Rewards", roles: ["CORP_ADMIN"] },
   { href: "/client/support", label: "Support", icon: MessageCircle, group: "Support & Settings" },
   { href: "/client/settings", label: "Settings", icon: Settings, group: "Support & Settings" },
 ];

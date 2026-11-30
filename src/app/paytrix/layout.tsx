@@ -35,7 +35,7 @@ const NAV: NavLink[] = [
   { href: "/paytrix/users", label: "Users", icon: Users, group: "Management" },
   { href: "/paytrix/bill-dues", label: "Bill Dues", icon: FileText, group: "Corporate" },
   { href: "/paytrix/disputes", label: "Bill Disputes", icon: AlertTriangle, group: "Corporate" },
-  { href: "/paytrix/cashback", label: "Cashback wallets", icon: IndianRupee, group: "Earnings" },
+  { href: "/paytrix/cashback", label: "Rewards wallets", icon: IndianRupee, group: "Rewards" },
   { href: "/paytrix/vendor-rules", label: "Vendor Rules", icon: BadgePercent, group: "Vendors" },
   { href: "/paytrix/vendor-payments", label: "Vendor Payments", icon: Banknote, group: "Vendors" },
   { href: "/paytrix/ledger", label: "Ledger", icon: ArrowLeftRight, group: "Platform & Settings" },
@@ -76,13 +76,14 @@ function OrganisationShell({
     "/paytrix/manage-wallets": navCounts?.walletTopups,
     "/paytrix/bill-dues": navCounts?.billDues,
     "/paytrix/disputes": navCounts?.disputes,
+    "/paytrix/cashback": navCounts?.cashbackRequests,
     "/paytrix/vendor-payments": navCounts?.vendorPayments,
     "/paytrix/support-tickets": unread,
   };
   const nav = sales
     ? [
         { href: "/paytrix/sales", label: "Dashboard", icon: LayoutDashboard, exact: true },
-        { href: "/paytrix/sales/cashback", label: "Cashback wallet", icon: IndianRupee },
+        { href: "/paytrix/sales/cashback", label: "Rewards wallet", icon: IndianRupee },
         { href: "/paytrix/sales/reports", label: "Reports", icon: BarChart3 },
       ]
     : NAV.filter(

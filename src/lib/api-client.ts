@@ -206,7 +206,7 @@ export async function apiFetch<T>(
     return fetch(`${API_BASE_URL}${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined,
     });
   };
 

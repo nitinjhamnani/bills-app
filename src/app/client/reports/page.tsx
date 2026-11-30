@@ -49,12 +49,12 @@ export default function ClientReportsPage() {
             ],
           },
           {
-            title: "Earnings",
+            title: "Rewards",
             items: [
               {
                 href: "/client/reports/cashback-statement",
-                label: "Cashback statement",
-                description: "Cashback earned and approved redeems, with the balance after each movement.",
+                label: "Rewards statement",
+                description: "Rewards earned and approved redeems, with the balance after each movement.",
                 icon: IndianRupee,
               },
             ],

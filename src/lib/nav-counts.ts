@@ -7,6 +7,7 @@ export interface PaytrixNavCounts {
   billDues: number;
   disputes: number;
   vendorPayments: number;
+  cashbackRequests?: number;
 }
 
 export interface CorporateNavCounts {

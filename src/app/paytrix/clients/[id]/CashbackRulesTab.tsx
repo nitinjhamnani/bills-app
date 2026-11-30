@@ -60,7 +60,7 @@ export function CashbackRulesTab({ corporateId }: { corporateId: string }) {
     try {
       setRows(await apiFetch<CashbackRule[]>(`/api/v1/paytrix/cashbacks?corporateId=${encodeURIComponent(corporateId)}`));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Failed to load cashback rules");
+      toast.error(err instanceof ApiError ? err.message : "Failed to load reward rules");
     } finally {
       setLoading(false);
     }
@@ -81,9 +81,9 @@ export function CashbackRulesTab({ corporateId }: { corporateId: string }) {
         body: { active },
       });
       setRows((current) => current.map((item) => (item.id === row.id ? updated : item)));
-      toast.success(active ? "Cashback rule activated" : "Cashback rule deactivated");
+      toast.success(active ? "Reward rule activated" : "Reward rule deactivated");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not update the cashback rule");
+      toast.error(err instanceof ApiError ? err.message : "Could not update the reward rule");
     }
   }
 
@@ -95,7 +95,7 @@ export function CashbackRulesTab({ corporateId }: { corporateId: string }) {
         </p>
         {canEdit && (
           <Button size="sm" icon={<Plus size={15} />} onClick={() => setCreating(true)}>
-            Add cashback
+            Add reward
           </Button>
         )}
       </div>
@@ -104,9 +104,9 @@ export function CashbackRulesTab({ corporateId }: { corporateId: string }) {
       ) : rows.length === 0 ? (
         <EmptyState
           icon={Plus}
-          title="No cashback rules"
-          description="Add a percentage for an operator. Bills this corporate pays for that operator earn that cashback."
-          action={canEdit ? <Button icon={<Plus size={16} />} onClick={() => setCreating(true)}>Add cashback</Button> : undefined}
+          title="No reward rules"
+          description="Add a percentage for an operator. Bills this corporate pays for that operator earn that reward."
+          action={canEdit ? <Button icon={<Plus size={16} />} onClick={() => setCreating(true)}>Add reward</Button> : undefined}
         />
       ) : (
         <div className="min-h-0 flex-1 overflow-auto rounded-2xl border border-slate-200 bg-white">
@@ -227,7 +227,7 @@ function CashbackRuleForm({
       };
       if (editing) {
         await apiFetch(`/api/v1/paytrix/cashbacks/${editing.id}`, { method: "PUT", body: rates });
-        toast.success("Cashback rule updated");
+        toast.success("Reward rule updated");
         onClose(true);
         return;
       }
@@ -236,7 +236,7 @@ function CashbackRuleForm({
         body: { ...rates, categoryId, operatorIds, corporateId },
       });
       if (result.skipped.length === 0) {
-        toast.success(result.created.length === 1 ? "Cashback rule saved" : `${result.created.length} cashback rules saved`);
+        toast.success(result.created.length === 1 ? "Reward rule saved" : `${result.created.length} reward rules saved`);
         onClose(true);
         return;
       }
@@ -246,7 +246,7 @@ function CashbackRuleForm({
         skipped: result.skipped,
       });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Could not save the cashback rule");
+      toast.error(err instanceof ApiError ? err.message : "Could not save the reward rule");
     } finally {
       setSaving(false);
     }
@@ -263,7 +263,7 @@ function CashbackRuleForm({
     <Modal
       open
       onClose={() => !saving && !issues && onClose(false)}
-      title={editing ? "Edit cashback" : "Add cashback"}
+      title={editing ? "Edit reward" : "Add reward"}
       description={editing
         ? "The percentage applies to every bill this corporate pays for the operator."
         : "Each selected operator becomes its own rule. The percentage and agent apply to all of them."}
@@ -334,7 +334,7 @@ function CashbackRuleForm({
         </label>
         {!salesPersonName && (
           <p className="text-xs text-slate-500">
-            Assign a salesperson to this corporate before splitting cashback.
+            Assign a salesperson to this corporate before splitting rewards.
           </p>
         )}
         {agentSplit && salesPersonName && (
@@ -347,7 +347,7 @@ function CashbackRuleForm({
               </p>
             </div>
             <Field
-              label="Agent cashback %"
+              label="Agent reward %"
               type="number"
               required
               min={0.001}
@@ -359,7 +359,7 @@ function CashbackRuleForm({
           </>
         )}
         <Field
-          label="Corporate cashback %"
+          label="Corporate reward %"
           type="number"
           required
           min={0.001}
@@ -369,7 +369,7 @@ function CashbackRuleForm({
           onChange={(event) => setCorporatePercent(event.target.value)}
         />
         <p className="rounded-xl bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-950">
-          Cumulative cashback {cumulative == null ? "—" : percent(cumulative)}
+          Cumulative reward {cumulative == null ? "—" : percent(cumulative)}
         </p>
       </form>
     </Modal>

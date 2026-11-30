@@ -60,14 +60,14 @@ export default function OrganisationReportsPage() {
                     },
                     {
                       href: "/paytrix/reports/cashback-statement",
-                      label: "Cashback statement",
-                      description: "Cashback earned and approved redeems, for every wallet or one wallet.",
+                      label: "Rewards statement",
+                      description: "Rewards earned and approved redeems, for every wallet or one wallet.",
                       icon: IndianRupee,
                     },
                     {
                       href: "/paytrix/reports/cashback-summary",
-                      label: "Cashback by wallet",
-                      description: "What each corporate and salesperson earned and redeemed, and what is available now.",
+                      label: "Rewards by wallet",
+                      description: "Rewards each corporate and salesperson earned and redeemed, and what is available now.",
                       icon: IndianRupee,
                     },
                   ],

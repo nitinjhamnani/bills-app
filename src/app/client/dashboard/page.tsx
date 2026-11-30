@@ -48,7 +48,7 @@ function CashbackTotals({ clientId }: { clientId: string }) {
   return (
     <>
       <StatCard
-        label="Cashback wallet"
+        label="Rewards wallet"
         value={inr(summary.remaining)}
         trend="Available to request"
         icon={Wallet}

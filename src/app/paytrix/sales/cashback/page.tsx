@@ -18,7 +18,7 @@ export default function SalesCashbackWalletPage() {
   useEffect(() => {
     apiFetch<CashbackWallet>("/api/v1/paytrix/sales/cashback-wallet")
       .then(setWallet)
-      .catch((err) => toast.error(err instanceof ApiError ? err.message : "Failed to load the cashback wallet"));
+      .catch((err) => toast.error(err instanceof ApiError ? err.message : "Failed to load the rewards wallet"));
     // toast identity changes every render
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -28,7 +28,7 @@ export default function SalesCashbackWalletPage() {
     try {
       const next = await apiFetch<CashbackWallet>("/api/v1/paytrix/sales/cashback-wallet/redeem", {
         method: "POST",
-        body: JSON.stringify({ amount }),
+        body: { amount },
       });
       setWallet(next);
       toast.success("Request sent. The amount is held until Paytrix approves it.");
@@ -43,8 +43,8 @@ export default function SalesCashbackWalletPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Cashback wallet"
-        description="Your cashback from the corporates you handle. You can ask Paytrix to settle it outside the app."
+        title="Rewards wallet"
+        description="Your rewards from the corporates you handle. You can ask Paytrix to settle them outside the app."
       />
       {wallet ? (
         <CashbackWalletView

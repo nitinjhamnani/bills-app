@@ -80,7 +80,7 @@ export function CashbackStatementReport({
         if (showOwner && data.owners?.length) setOwners(data.owners);
       })
       .catch((err) => {
-        if (!cancelled) toast.error(err instanceof ApiError ? err.message : "Failed to load the cashback statement");
+        if (!cancelled) toast.error(err instanceof ApiError ? err.message : "Failed to load the rewards statement");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -150,11 +150,11 @@ export function CashbackStatementReport({
     <div className="flex h-full min-h-0 flex-col gap-3">
       <ReportPageHeader
         backHref={backHref}
-        title="Cashback statement"
+        title="Rewards statement"
         description={
           range.generated
             ? `${reportPeriodDescription(range, "")}${showOwner ? ` ${who}.` : ""}`
-            : "Choose dates to see opening, closing, and every cashback movement."
+            : "Choose dates to see opening, closing, and every rewards movement."
         }
         actions={
           <DateRangeFilter
@@ -177,11 +177,11 @@ export function CashbackStatementReport({
         }
       />
       <ReportTable
-        title="Cashback statement"
+        title="Rewards statement"
         loading={loading}
         rows={range.generated ? (statement?.lines ?? []) : []}
         columns={columns}
-        exportFilename={`cashback-statement-${range.applied.from}-to-${range.applied.to}`}
+        exportFilename={`rewards-statement-${range.applied.from}-to-${range.applied.to}`}
         exportMeta={{
           generatedFor: getUser()?.displayName ?? "Paytrix",
           dateRange: `${range.applied.from} to ${range.applied.to}`,
@@ -198,7 +198,7 @@ export function CashbackStatementReport({
             : undefined
         }
         emptyIcon={IndianRupee}
-        emptyTitle={!range.generated ? "Nothing to show yet" : "No cashback in these dates"}
+        emptyTitle={!range.generated ? "Nothing to show yet" : "No rewards in these dates"}
         emptyDescription={!range.generated ? "Use Choose dates at the top to pick a period." : "Try a wider date range."}
         rowKey={(row, index) => `${row.at}-${row.entry}-${index}`}
       />

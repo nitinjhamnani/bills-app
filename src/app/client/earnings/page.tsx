@@ -21,7 +21,7 @@ export default function CorporateCashbackWalletPage() {
     if (!clientId) return;
     apiFetch<CashbackWallet>(`/api/v1/clients/${clientId}/cashback-wallet`)
       .then(setWallet)
-      .catch((err) => toast.error(err instanceof ApiError ? err.message : "Failed to load the cashback wallet"));
+      .catch((err) => toast.error(err instanceof ApiError ? err.message : "Failed to load the rewards wallet"));
     // toast identity changes every render
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientId]);
@@ -32,7 +32,7 @@ export default function CorporateCashbackWalletPage() {
     try {
       const next = await apiFetch<CashbackWallet>(`/api/v1/clients/${clientId}/cashback-wallet/redeem`, {
         method: "POST",
-        body: JSON.stringify({ amount, requestType }),
+        body: { amount, requestType },
       });
       setWallet(next);
       toast.success("Request sent. The amount is held until Paytrix approves it.");
@@ -47,8 +47,8 @@ export default function CorporateCashbackWalletPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <PageHeader
-        title="Cashback wallet"
-        description="Cashback this company has earned. Redeem part or all of the available balance."
+        title="Rewards wallet"
+        description="Rewards this company has earned. Redeem part or all of the available balance."
       />
       {wallet ? (
         <CashbackWalletView

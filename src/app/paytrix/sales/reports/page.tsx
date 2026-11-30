@@ -9,7 +9,7 @@ export default function SalesReportsPage() {
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title="Reports"
-        description="Bills your corporates have paid, and the cashback you have earned."
+        description="Bills your corporates have paid, and the rewards you have earned."
       />
       <ReportCatalog
         sections={[
@@ -24,8 +24,8 @@ export default function SalesReportsPage() {
               },
               {
                 href: "/paytrix/sales/reports/cashback-statement",
-                label: "Cashback statement",
-                description: "Cashback you earned and bank settlements Paytrix approved, with the balance after each one.",
+                label: "Rewards statement",
+                description: "Rewards you earned and bank settlements Paytrix approved, with the balance after each one.",
                 icon: IndianRupee,
               },
             ],

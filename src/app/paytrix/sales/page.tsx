@@ -90,7 +90,7 @@ export default function SalesDashboardPage() {
             icon={Building2}
           />
           <StatCard
-            label="Cashback wallet"
+            label="Rewards wallet"
             value={formatInr(cashback?.remaining ?? 0)}
             trend="Available to request"
             icon={IndianRupee}

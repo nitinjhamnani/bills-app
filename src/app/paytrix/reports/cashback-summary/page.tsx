@@ -85,7 +85,7 @@ export default function CashbackSummaryReportPage() {
         if (!cancelled) setRows(data);
       })
       .catch((err) => {
-        if (!cancelled) toast.error(err instanceof ApiError ? err.message : "Failed to load the cashback report");
+        if (!cancelled) toast.error(err instanceof ApiError ? err.message : "Failed to load the rewards report");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -102,7 +102,7 @@ export default function CashbackSummaryReportPage() {
     <div className="flex h-full min-h-0 flex-col gap-3">
       <ReportPageHeader
         backHref="/paytrix/reports"
-        title="Cashback by wallet"
+        title="Rewards by wallet"
         description={
           range.generated
             ? `${reportPeriodDescription(range, "")} Pending and available are the balances right now.`
@@ -111,11 +111,11 @@ export default function CashbackSummaryReportPage() {
         actions={<DateRangeFilter range={range} running={loading} />}
       />
       <ReportTable
-        title="Cashback by wallet"
+        title="Rewards by wallet"
         loading={loading}
         rows={visible}
         columns={columns}
-        exportFilename={`cashback-by-wallet-${range.applied.from}-to-${range.applied.to}`}
+        exportFilename={`rewards-by-wallet-${range.applied.from}-to-${range.applied.to}`}
         exportMeta={{
           generatedFor: getUser()?.displayName ?? "Paytrix",
           dateRange: `${range.applied.from} to ${range.applied.to}`,
@@ -138,11 +138,11 @@ export default function CashbackSummaryReportPage() {
             : undefined
         }
         emptyIcon={IndianRupee}
-        emptyTitle={!range.generated ? "Nothing to show yet" : "No cashback wallets"}
+        emptyTitle={!range.generated ? "Nothing to show yet" : "No rewards wallets"}
         emptyDescription={
           !range.generated
             ? "Use Choose dates at the top to pick a period."
-            : "A wallet appears when a corporate pays a bill that has a cashback rule."
+            : "A wallet appears when a corporate pays a bill that has a reward rule."
         }
         rowKey={(row) => row.ownerKey}
       />

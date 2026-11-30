@@ -54,7 +54,7 @@ const CORPORATE_TABS = [
   { key: "branches", label: "Branches", icon: GitBranch },
   { key: "users", label: "Users", icon: Users },
   { key: "wallet", label: "Wallet", icon: Wallet },
-  { key: "cashback", label: "Cashback", icon: BadgePercent },
+  { key: "cashback", label: "Rewards", icon: BadgePercent },
 ] as const;
 
 const VENDOR_TABS = [

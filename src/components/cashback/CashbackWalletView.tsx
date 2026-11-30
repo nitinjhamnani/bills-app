@@ -54,6 +54,7 @@ function when(iso: string | null) {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "Asia/Kolkata",
   });
 }
 
@@ -81,7 +82,7 @@ function ledgerLines(wallet: CashbackWallet): LedgerLine[] {
     events.push({
       id: `credit-${row.id}`,
       at: row.billPaidOn,
-      title: row.operatorName || "Cashback earned",
+      title: row.operatorName || "Rewards earned",
       detail: `Bill ${formatInr(row.billAmount)} · ${percent(row.cashbackPercent)}`,
       credit: row.cashbackAmount,
       debit: null,
@@ -117,7 +118,7 @@ function ledgerLines(wallet: CashbackWallet): LedgerLine[] {
 const CLIENT_TABS = [
   { key: "ledger", label: "Ledger", icon: Wallet },
   { key: "requests", label: "Wallet requests", icon: Inbox },
-  { key: "earnings", label: "Earnings", icon: IndianRupee },
+  { key: "earnings", label: "Rewards", icon: IndianRupee },
 ] as const;
 
 type ClientTab = (typeof CLIENT_TABS)[number]["key"];
@@ -147,6 +148,7 @@ function formatWhen(iso: string) {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Asia/Kolkata",
   });
 }
 
@@ -291,12 +293,12 @@ export function CashbackWalletView({
   const earningsTable = wallet.credits.length === 0 ? (
     <EmptyState
       icon={IndianRupee}
-      title="No cashback yet"
-      description="Cashback appears here when a paid bill matches a cashback rule."
+      title="No rewards yet"
+      description="Rewards appear here when a paid bill matches a reward rule."
     />
   ) : (
     <Table>
-      <THead columns={["Operator", "Bill", "Cashback", "Earned on"]} />
+      <THead columns={["Operator", "Bill", "Reward", "Earned on"]} />
       <TBody>
         {wallet.credits.map((row) => (
           <TR key={row.id}>
@@ -387,7 +389,7 @@ export function CashbackWalletView({
           <StatCard
             label="Total earned"
             value={formatInr(wallet.earned)}
-            trend="Cashback from bills already paid"
+            trend="Rewards from bills already paid"
             icon={IndianRupee}
           />
           <StatCard
@@ -415,12 +417,12 @@ export function CashbackWalletView({
 
       {!wallet.linked && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          This earning is not linked to a salesperson, so it cannot be requested yet.
+          This reward is not linked to a salesperson, so it cannot be requested yet.
         </p>
       )}
 
       {tabs && (
-        <div className="flex shrink-0 gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Cashback wallet">
+        <div className="flex shrink-0 gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Rewards wallet">
           {CLIENT_TABS.map((item) => {
             const Icon = item.icon;
             const active = tab === item.key;
@@ -451,8 +453,8 @@ export function CashbackWalletView({
         tab === "earnings" ? (
           <ListCard fitContent={false}>
             <CardHeader
-              title="Earnings"
-              description="Each row is cashback from a bill this company paid."
+              title="Rewards"
+              description="Each row is a reward from a bill this company paid."
             />
             {earningsTable}
           </ListCard>
@@ -572,8 +574,8 @@ export function CashbackWalletView({
         <>
           <ListCard>
             <CardHeader
-              title="Cashback earned"
-              description="Each row is cashback from a bill the corporate paid."
+              title="Rewards earned"
+              description="Each row is a reward from a bill the corporate paid."
               actions={
                 allowRequest ? (
                   <Button disabled={!canRequest} onClick={() => setOpen(true)}>
@@ -671,7 +673,7 @@ export function CashbackWalletView({
         open={selectedRequest !== null}
         onClose={() => setSelectedRequest(null)}
         title="Wallet request"
-        description="The cashback balance changes only after Paytrix accepts this request."
+        description="The rewards balance changes only after Paytrix accepts this request."
       >
         {selectedRequest && (
           <div className="flex flex-col gap-5">
@@ -691,7 +693,7 @@ export function CashbackWalletView({
                 />
                 <InfoField
                   label="Paid on"
-                  value={selectedRequest.paymentMadeOn ? formatWhen(selectedRequest.paymentMadeOn) : "—"}
+                  value={selectedRequest.paymentMadeOn ? when(selectedRequest.paymentMadeOn) : "—"}
                 />
               </dl>
             </div>
