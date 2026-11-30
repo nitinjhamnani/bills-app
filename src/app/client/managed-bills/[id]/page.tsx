@@ -27,6 +27,7 @@ import { Switch } from "@/components/ui/Field";
 import { Table, THead, TBody, TR, TD } from "@/components/ui/Table";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Modal } from "@/components/ui/Modal";
 import { ReasonModal } from "@/components/ui/ReasonModal";
 import { useToast } from "@/components/ui/Toast";
 import type { BillPayment, Dispute, ManagedBill } from "@/lib/types";
@@ -120,6 +121,7 @@ export default function ManagedBillDetailsPage() {
 
   const [autoFetchEnabled, setAutoFetchEnabled] = useState(false);
   const [autoPayEnabled, setAutoPayEnabled] = useState(false);
+  const [confirmAutoPay, setConfirmAutoPay] = useState(false);
   const [savingAutomation, setSavingAutomation] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
   const savedFlashTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -235,8 +237,18 @@ export default function ManagedBillDetailsPage() {
   }
 
   function toggleAutoPay(checked: boolean) {
-    setAutoPayEnabled(checked);
-    saveAutomation({ autoFetchEnabled, autoPayEnabled: checked });
+    if (checked) {
+      setConfirmAutoPay(true);
+      return;
+    }
+    setAutoPayEnabled(false);
+    saveAutomation({ autoFetchEnabled, autoPayEnabled: false });
+  }
+
+  function confirmTurnOnAutoPay() {
+    setConfirmAutoPay(false);
+    setAutoPayEnabled(true);
+    saveAutomation({ autoFetchEnabled, autoPayEnabled: true });
   }
 
   useEffect(() => {
@@ -412,11 +424,15 @@ export default function ManagedBillDetailsPage() {
                     <CheckCircle2 size={14} /> Saved
                   </span>
                 )}
-                <Switch
-                  checked={autoPayEnabled}
-                  disabled={savingAutomation || !canManageAutoPay}
-                  onChange={toggleAutoPay}
-                />
+                {canManageAutoPay ? (
+                  <Switch
+                    checked={autoPayEnabled}
+                    disabled={savingAutomation}
+                    onChange={toggleAutoPay}
+                  />
+                ) : (
+                  <span className="text-sm font-semibold text-slate-700">{autoPayEnabled ? "On" : "Off"}</span>
+                )}
               </div>
             </div>
           </div>
@@ -597,6 +613,27 @@ export default function ManagedBillDetailsPage() {
         </>
       )}
 
+      <Modal
+        open={confirmAutoPay}
+        onClose={() => setConfirmAutoPay(false)}
+        title="Turn on Auto-pay?"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setConfirmAutoPay(false)} disabled={savingAutomation}>
+              Cancel
+            </Button>
+            <Button onClick={confirmTurnOnAutoPay} disabled={savingAutomation}>
+              Turn on
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-6 text-slate-600">
+          If you continue, the next bill will be paid automatically and the amount will be deducted from your
+          wallet. A bill that is already due is not paid by turning this on. If the wallet balance is short, the
+          bill stays in My Dues.
+        </p>
+      </Modal>
       <ReasonModal
         open={disputeTarget !== null}
         title="Raise a dispute"
