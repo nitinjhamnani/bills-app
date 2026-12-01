@@ -29,6 +29,7 @@ import { Switch } from "@/components/ui/Field";
 import { Table, THead, TBody, TR, TD } from "@/components/ui/Table";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Modal } from "@/components/ui/Modal";
 import { ReasonModal } from "@/components/ui/ReasonModal";
 import { useToast } from "@/components/ui/Toast";
 import { isOrgAdmin, type BillPayment, type Dispute, type ManagedBill } from "@/lib/types";
@@ -122,6 +123,7 @@ export default function PaytrixBillDetailsPage() {
 
   const [autoFetchEnabled, setAutoFetchEnabled] = useState(false);
   const [autoPayEnabled, setAutoPayEnabled] = useState(false);
+  const [confirmAutoPay, setConfirmAutoPay] = useState(false);
   const [savingAutomation, setSavingAutomation] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
   const savedFlashTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -246,13 +248,26 @@ export default function PaytrixBillDetailsPage() {
   }
 
   function toggleAutoFetch(checked: boolean) {
+    const nextAutoPay = checked ? autoPayEnabled : false;
     setAutoFetchEnabled(checked);
-    saveAutomation({ autoFetchEnabled: checked, autoPayEnabled });
+    setAutoPayEnabled(nextAutoPay);
+    saveAutomation({ autoFetchEnabled: checked, autoPayEnabled: nextAutoPay });
   }
 
   function toggleAutoPay(checked: boolean) {
-    setAutoPayEnabled(checked);
-    saveAutomation({ autoFetchEnabled, autoPayEnabled: checked });
+    if (checked) {
+      setConfirmAutoPay(true);
+      return;
+    }
+    setAutoPayEnabled(false);
+    saveAutomation({ autoFetchEnabled, autoPayEnabled: false });
+  }
+
+  function confirmTurnOnAutoPay() {
+    setConfirmAutoPay(false);
+    setAutoFetchEnabled(true);
+    setAutoPayEnabled(true);
+    saveAutomation({ autoFetchEnabled: true, autoPayEnabled: true });
   }
 
   useEffect(() => {
@@ -420,11 +435,15 @@ export default function PaytrixBillDetailsPage() {
                 <p className="text-sm font-semibold text-slate-900">Auto-fetch</p>
                 <p className="mt-0.5 text-xs text-slate-500">Pull the next cycle from the biller.</p>
               </div>
-              <Switch
-                checked={autoFetchEnabled}
-                disabled={savingAutomation || !canEdit}
-                onChange={toggleAutoFetch}
-              />
+              {canEdit ? (
+                <Switch
+                  checked={autoFetchEnabled}
+                  disabled={savingAutomation}
+                  onChange={toggleAutoFetch}
+                />
+              ) : (
+                <span className="text-sm font-semibold text-slate-700">{autoFetchEnabled ? "On" : "Off"}</span>
+              )}
             </div>
             <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
               <div>
@@ -447,11 +466,15 @@ export default function PaytrixBillDetailsPage() {
                     <CheckCircle2 size={14} /> Saved
                   </span>
                 )}
-                <Switch
-                  checked={autoPayEnabled}
-                  disabled={savingAutomation || !canManageAutoPay}
-                  onChange={toggleAutoPay}
-                />
+                {canManageAutoPay ? (
+                  <Switch
+                    checked={autoPayEnabled}
+                    disabled={savingAutomation}
+                    onChange={toggleAutoPay}
+                  />
+                ) : (
+                  <span className="text-sm font-semibold text-slate-700">{autoPayEnabled ? "On" : "Off"}</span>
+                )}
               </div>
             </div>
           </div>
@@ -492,6 +515,10 @@ export default function PaytrixBillDetailsPage() {
               <InfoField
                 label="Fetch"
                 value={bill.lastFetchFailed ? (bill.lastFetchFailureReason ?? "Failed") : "OK"}
+              />
+              <InfoField
+                label="Next auto-fetch"
+                value={autoFetchEnabled ? formatDate(bill.nextFetchOn ?? null) : "Off"}
               />
             </dl>
             {bill.amountBreakdown.length > 0 && (
@@ -628,6 +655,27 @@ export default function PaytrixBillDetailsPage() {
         </>
       )}
 
+      <Modal
+        open={confirmAutoPay}
+        onClose={() => setConfirmAutoPay(false)}
+        title="Turn on Auto-pay?"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setConfirmAutoPay(false)} disabled={savingAutomation}>
+              Cancel
+            </Button>
+            <Button onClick={confirmTurnOnAutoPay} disabled={savingAutomation}>
+              Turn on
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-6 text-slate-600">
+          If you continue, the next bill will be paid automatically and the amount will be deducted from the
+          corporate&apos;s wallet. A bill that is already due is not paid by turning this on. If the wallet balance is
+          short, the bill stays in My Dues.
+        </p>
+      </Modal>
       <ReasonModal
         open={disputeTarget !== null}
         title="Raise a dispute"

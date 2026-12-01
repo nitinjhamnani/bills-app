@@ -18,6 +18,7 @@ export const EVENT_META: Record<string, { label: string; icon: LucideIcon; tone:
   FETCH_SUCCESS: { label: "Fetched from biller", icon: RefreshCw, tone: "info" },
   FETCH_FAILED_TRANSIENT: { label: "Fetch failed — will retry", icon: AlertTriangle, tone: "warning" },
   FETCH_FAILED_PERMANENT: { label: "Fetch failed permanently", icon: XCircle, tone: "danger" },
+  AUTO_PAY_SKIPPED: { label: "Auto-pay skipped", icon: AlertTriangle, tone: "warning" },
   CLIENT_PAID: { label: "Paid by client", icon: Send, tone: "success" },
   ASSIGNED: { label: "Assigned to a vendor", icon: PackageCheck, tone: "info" },
   VENDOR_IN_PROGRESS: { label: "Vendor started payment", icon: RefreshCw, tone: "info" },

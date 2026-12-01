@@ -191,8 +191,8 @@ export interface FeeConfig {
 /** A stored status. The known values stay for labels; any other value still type-checks and renders. */
 export type OpenStatus<T extends string> = T | (string & {});
 
-export type PaymentStatus = OpenStatus<"PROCESSING" | "PENDING" | "PAID" | "FAILED">;
-export type BillLifecycleStatus = OpenStatus<"PROCESSING" | "DUE" | "PAID" | "FAILED">;
+export type PaymentStatus = OpenStatus<"PROCESSING" | "PENDING" | "PAID" | "FAILED" | "UNSETTLED">;
+export type BillLifecycleStatus = OpenStatus<"PROCESSING" | "DUE" | "PAID" | "FAILED" | "UNSETTLED">;
 export type OrgStatus = OpenStatus<"NA" | "PENDING" | "IN_PROCESS" | "PAID">;
 export type VendorStage = OpenStatus<"ASSIGNED" | "IN_PROGRESS" | "VENDOR_PAID" | "VERIFIED" | "REIMBURSED">;
 
@@ -237,6 +237,7 @@ export interface ManagedBill {
   lastFetchFailureReason: string | null;
   autoFetchEnabled: boolean;
   autoPayEnabled: boolean;
+  nextFetchOn?: string | null;
   createdAt: string;
   updatedAt: string;
   branchId?: string | null;
@@ -372,6 +373,7 @@ export interface BillActivityLogEntry {
     | "FETCH_SUCCESS"
     | "FETCH_FAILED_TRANSIENT"
     | "FETCH_FAILED_PERMANENT"
+    | "AUTO_PAY_SKIPPED"
     | "CLIENT_PAID"
     | "ASSIGNED"
     | "VENDOR_IN_PROGRESS"

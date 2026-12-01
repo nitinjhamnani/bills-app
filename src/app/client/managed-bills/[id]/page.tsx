@@ -219,6 +219,8 @@ export default function ManagedBillDetailsPage() {
         { method: "PATCH", body: next },
       );
       setBill(updated);
+      setAutoFetchEnabled(updated.autoFetchEnabled);
+      setAutoPayEnabled(updated.autoPayEnabled);
       if (savedFlashTimeout.current) clearTimeout(savedFlashTimeout.current);
       setSavedFlash(true);
       savedFlashTimeout.current = setTimeout(() => setSavedFlash(false), 1800);
@@ -232,8 +234,10 @@ export default function ManagedBillDetailsPage() {
   }
 
   function toggleAutoFetch(checked: boolean) {
+    const nextAutoPay = checked ? autoPayEnabled : false;
     setAutoFetchEnabled(checked);
-    saveAutomation({ autoFetchEnabled: checked, autoPayEnabled });
+    setAutoPayEnabled(nextAutoPay);
+    saveAutomation({ autoFetchEnabled: checked, autoPayEnabled: nextAutoPay });
   }
 
   function toggleAutoPay(checked: boolean) {
@@ -247,8 +251,9 @@ export default function ManagedBillDetailsPage() {
 
   function confirmTurnOnAutoPay() {
     setConfirmAutoPay(false);
+    setAutoFetchEnabled(true);
     setAutoPayEnabled(true);
-    saveAutomation({ autoFetchEnabled, autoPayEnabled: true });
+    saveAutomation({ autoFetchEnabled: true, autoPayEnabled: true });
   }
 
   useEffect(() => {
@@ -479,6 +484,10 @@ export default function ManagedBillDetailsPage() {
               <InfoField
                 label="Fetch"
                 value={bill.lastFetchFailed ? (bill.lastFetchFailureReason ?? "Failed") : "OK"}
+              />
+              <InfoField
+                label="Next auto-fetch"
+                value={autoFetchEnabled ? formatDate(bill.nextFetchOn ?? null) : "Off"}
               />
             </dl>
             {bill.amountBreakdown.length > 0 && (
