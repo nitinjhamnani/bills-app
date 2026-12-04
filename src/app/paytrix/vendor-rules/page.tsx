@@ -8,7 +8,7 @@ export default function CommissionsPage() {
     <div className="flex h-full min-h-0 flex-col gap-4">
       <PageHeader
         title="Vendor Rules"
-        description="Each commission is one vendor's rate for an operator and amount range. A paid bill goes to the vendor with the highest approved, active commission that covers it."
+        description="Each commission is one vendor's percent for one amount range. A paid bill goes to the vendor with the highest approved, active commission that covers it."
       />
       <CommissionsTab />
     </div>

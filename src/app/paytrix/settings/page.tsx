@@ -38,7 +38,7 @@ export default function OrganisationSettingsPage() {
     <div className="flex h-full min-h-0 flex-col gap-4">
       <PageHeader
         title="Paytrix settings"
-        description="Which categories and operators Paytrix can use, and commission amount ranges."
+        description="Which categories and operators Paytrix can use, and the amount ranges for each operator."
       />
 
       <div className="flex shrink-0 gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">

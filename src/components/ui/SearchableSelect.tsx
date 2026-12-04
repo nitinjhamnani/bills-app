@@ -186,6 +186,12 @@ export function SearchableSelect({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, searchable]);
 
+  useEffect(() => {
+    if (!open) return;
+    const option = listRef.current?.querySelectorAll<HTMLElement>('[role="option"]')[highlightedIndex];
+    option?.scrollIntoView({ block: "nearest" });
+  }, [open, highlightedIndex, filteredOptions]);
+
   function handleQueryChange(next: string) {
     setQuery(next);
     setHighlightedIndex(0);
@@ -236,37 +242,55 @@ export function SearchableSelect({
     return `${labels.length} selected`;
   }, [multiple, options, values]);
 
+  function moveHighlight(direction: 1 | -1) {
+    setHighlightedIndex((prev) => {
+      if (filteredOptions.length === 0) return 0;
+      return (prev + direction + filteredOptions.length) % filteredOptions.length;
+    });
+  }
+
+  /** Returns true when the key was used to move through or choose from the list. */
   function handleKeyDown(event: React.KeyboardEvent) {
     if (!open) {
       if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
         event.preventDefault();
         if (!disabled) setOpen(true);
+        return true;
       }
-      return;
+      return false;
     }
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       setOpen(false);
-    } else if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setHighlightedIndex((prev) =>
-        filteredOptions.length === 0 ? 0 : (prev + 1) % filteredOptions.length,
-      );
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setHighlightedIndex((prev) =>
-        filteredOptions.length === 0
-          ? 0
-          : (prev - 1 + filteredOptions.length) % filteredOptions.length,
-      );
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      const target = filteredOptions[highlightedIndex];
-      if (target) {
-        handleSelect(target);
-      }
+      return true;
     }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      moveHighlight(1);
+      return true;
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      moveHighlight(-1);
+      return true;
+    }
+    if (event.key === " " && multiple) {
+      const target = event.target as Node;
+      const fromField = target === inputRef.current || target === triggerRef.current;
+      if (!fromField) return false;
+      event.preventDefault();
+      const option = filteredOptions[highlightedIndex];
+      if (option) handleSelect(option);
+      return true;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const option = filteredOptions[highlightedIndex];
+      if (option) handleSelect(option);
+      return true;
+    }
+    return false;
   }
 
   const dropdownMenu =
@@ -291,6 +315,9 @@ export function SearchableSelect({
                   type="text"
                   value={query}
                   onChange={(e) => handleQueryChange(e.target.value)}
+                  onKeyDown={(event) => {
+                    if (handleKeyDown(event)) event.stopPropagation();
+                  }}
                   placeholder={searchPlaceholder}
                   className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
                 />
@@ -361,9 +388,8 @@ export function SearchableSelect({
                           "flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-left text-sm transition-colors",
                           isSelected
                             ? "bg-indigo-50/90 font-semibold text-indigo-950"
-                            : isHighlighted
-                              ? "bg-slate-100/80 text-slate-900"
-                              : "text-slate-700 hover:bg-slate-50",
+                            : "text-slate-700 hover:bg-slate-50",
+                          isHighlighted && "bg-slate-100/80 ring-2 ring-inset ring-indigo-400",
                         )}
                       >
                         <span className="flex min-w-0 flex-1 items-center gap-2">

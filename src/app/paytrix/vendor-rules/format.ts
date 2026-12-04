@@ -3,10 +3,17 @@ export interface CommissionRange {
   minAmount: number;
   maxAmount: number | null;
   isActive: boolean;
+  categoryId: string;
+  categoryCode: string | null;
+  categoryName: string;
+  operatorId: string;
+  operatorName: string;
+  overlaps: boolean;
 }
 
 export interface Commission {
   id: string;
+  rangeId: string;
   minRange: number;
   maxRange: number | null;
   categoryId: string;

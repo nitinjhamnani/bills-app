@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { Button } from "@/components/ui/Button";
-import { Field, SearchableSelect, SelectField } from "@/components/ui/Field";
+import { Field, SearchableSelect } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 import type { Client } from "@/lib/types";
@@ -26,7 +26,7 @@ const CATEGORY_OPTIONS = [
   { id: "Fastag", name: "FASTag" },
 ] as const;
 
-/** Adds an approved commission, or edits the range and rate of one. */
+/** Adds approved commissions for one operator, or edits the range and rate of one. */
 export function CommissionForm({
   editing,
   defaultVendorId,
@@ -38,21 +38,22 @@ export function CommissionForm({
 }) {
   const toast = useToast();
   const [ranges, setRanges] = useState<CommissionRange[]>([]);
+  const [rangesLoading, setRangesLoading] = useState(false);
   const [operators, setOperators] = useState<Named[]>([]);
   const [operatorsLoading, setOperatorsLoading] = useState(false);
   const [vendors, setVendors] = useState<Client[]>([]);
-  const [categoryId, setCategoryId] = useState<string>(CATEGORY_OPTIONS[0].id);
-  const [operatorIds, setOperatorIds] = useState<string[]>([]);
+  const [categoryId, setCategoryId] = useState<string>(editing?.categoryCode || CATEGORY_OPTIONS[0].id);
+  const [operatorId, setOperatorId] = useState(editing?.operatorId ?? "");
   const [vendorId, setVendorId] = useState(editing?.vendorId ?? defaultVendorId ?? "");
-  const [rangeId, setRangeId] = useState("");
+  const [rangeIds, setRangeIds] = useState<string[]>(editing ? [editing.rangeId] : []);
   const [commission, setCommission] = useState(editing ? String(editing.commission) : "");
   const [saving, setSaving] = useState(false);
   const [issues, setIssues] = useState<RuleIssues | null>(null);
 
+  const selectedCategory = editing?.categoryCode || categoryId;
+  const selectedOperator = editing?.operatorId || operatorId;
+
   useEffect(() => {
-    apiFetch<CommissionRange[]>("/api/v1/paytrix/commissions/ranges")
-      .then((rows) => setRanges(rows.filter((range) => range.isActive)))
-      .catch(() => setRanges([]));
     if (editing || defaultVendorId) return;
     apiFetch<Client[]>("/api/v1/paytrix/clients")
       .then((rows) =>
@@ -93,31 +94,47 @@ export function CommissionForm({
   }, [editing, categoryId, toast]);
 
   useEffect(() => {
-    if (!editing || rangeId || ranges.length === 0) return;
-    const match = ranges.find((range) => sameAmount(range.minAmount, editing.minRange) && sameAmount(range.maxAmount, editing.maxRange));
-    if (match) setRangeId(match.id);
-  }, [editing, rangeId, ranges]);
+    if (!selectedCategory || !selectedOperator) {
+      setRanges([]);
+      return;
+    }
+    let cancelled = false;
+    setRangesLoading(true);
+    const params = new URLSearchParams({ categoryId: selectedCategory, operatorId: selectedOperator });
+    apiFetch<CommissionRange[]>(`/api/v1/paytrix/commissions/ranges?${params.toString()}`)
+      .then((rows) => {
+        if (!cancelled) setRanges(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setRanges([]);
+      })
+      .finally(() => {
+        if (!cancelled) setRangesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategory, selectedOperator]);
+
+  const rangeChoices = ranges.filter((range) => range.isActive || (editing != null && range.id === editing.rangeId));
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    const range = ranges.find((item) => item.id === rangeId);
-    if (!range) return;
+    if (rangeIds.length === 0) return;
     setSaving(true);
     try {
-      const body = {
-        minRange: range.minAmount,
-        maxRange: range.maxAmount,
-        commission: Number(commission),
-      };
       if (editing) {
-        await apiFetch(`/api/v1/paytrix/commissions/${editing.id}`, { method: "PUT", body });
+        await apiFetch(`/api/v1/paytrix/commissions/${editing.id}`, {
+          method: "PUT",
+          body: { rangeId: rangeIds[0], commission: Number(commission) },
+        });
         toast.success("Commission updated");
         onClose(true);
         return;
       }
       const result = await apiFetch<CreateOutcome>("/api/v1/paytrix/commissions", {
         method: "POST",
-        body: { ...body, categoryId, operatorIds, vendorId },
+        body: { categoryId, operatorId, rangeIds, vendorId, commission: Number(commission) },
       });
       if (result.skipped.length === 0) {
         toast.success(result.created.length === 1 ? "Vendor rule saved" : `${result.created.length} vendor rules saved`);
@@ -136,7 +153,7 @@ export function CommissionForm({
     }
   }
 
-  const ready = (editing || (operatorIds.length > 0 && vendorId)) && rangeId !== "" && commission.trim() !== "";
+  const ready = (editing || (operatorId !== "" && vendorId !== "")) && rangeIds.length > 0 && commission.trim() !== "";
 
   function acknowledgeIssues() {
     const createdAny = (issues?.created ?? 0) > 0;
@@ -152,8 +169,8 @@ export function CommissionForm({
       size="md"
       title={editing ? "Edit commission" : "Add vendor rule"}
       description={editing
-        ? "The range and percent can change. Category, operator, and vendor stay as they are."
-        : "Each selected operator becomes its own approved rule at this percent and range."}
+        ? "The percent can change, or the vendor can move to another range of this operator."
+        : "Each selected range becomes its own approved rule at this percent."}
       footer={
         <>
           <Button variant="outline" onClick={() => onClose(false)} disabled={saving || issues !== null}>
@@ -181,7 +198,8 @@ export function CommissionForm({
               onChange={(next) => {
                 if (next === categoryId) return;
                 setCategoryId(next);
-                setOperatorIds([]);
+                setOperatorId("");
+                setRangeIds([]);
                 setIssues(null);
               }}
               placeholder="Select a category..."
@@ -192,21 +210,41 @@ export function CommissionForm({
               }))}
             />
             <SearchableSelect
-              label="Operators"
-              multiple
-              value=""
-              onChange={() => undefined}
-              values={operatorIds}
-              onValuesChange={(next) => {
-                setOperatorIds(next);
+              label="Operator"
+              value={operatorId}
+              onChange={(next) => {
+                setOperatorId(next);
+                setRangeIds([]);
                 setIssues(null);
               }}
               loading={operatorsLoading}
-              placeholder={operatorsLoading ? "Loading operators..." : "Select operators..."}
+              placeholder={operatorsLoading ? "Loading operators..." : "Select an operator..."}
               searchPlaceholder="Search operators..."
               options={operators.map((item) => ({
                 value: item.id,
                 label: item.name,
+              }))}
+            />
+            <SearchableSelect
+              label="Ranges"
+              multiple
+              value=""
+              values={rangeIds}
+              onValuesChange={setRangeIds}
+              loading={rangesLoading}
+              placeholder={
+                !operatorId
+                  ? "Select an operator first"
+                  : rangesLoading
+                    ? "Loading ranges..."
+                    : rangeChoices.length === 0
+                      ? "No ranges for this operator"
+                      : "Select ranges..."
+              }
+              searchPlaceholder="Search ranges..."
+              options={rangeChoices.map((range) => ({
+                value: range.id,
+                label: formatRange(range.minAmount, range.maxAmount),
               }))}
             />
             {!defaultVendorId && (
@@ -225,12 +263,26 @@ export function CommissionForm({
             )}
           </>
         )}
-        <SelectField label="Range" required value={rangeId} onChange={(e) => setRangeId(e.target.value)}>
-          <option value="">{ranges.length === 0 ? "No ranges in Settings" : "Select a range"}</option>
-          {ranges.map((range) => (
-            <option key={range.id} value={range.id}>{formatRange(range.minAmount, range.maxAmount)}</option>
-          ))}
-        </SelectField>
+        {editing && (
+          <SearchableSelect
+            label="Range"
+            value={rangeIds[0] ?? ""}
+            onChange={(next) => setRangeIds(next ? [next] : [])}
+            loading={rangesLoading}
+            placeholder={
+              rangesLoading
+                ? "Loading ranges..."
+                : rangeChoices.length === 0
+                  ? "No ranges for this operator"
+                  : "Select a range"
+            }
+            searchPlaceholder="Search ranges..."
+            options={rangeChoices.map((range) => ({
+              value: range.id,
+              label: formatRange(range.minAmount, range.maxAmount),
+            }))}
+          />
+        )}
         <Field
           label="Commission %"
           type="number"
@@ -255,7 +307,7 @@ export function CommissionForm({
 
 interface CreateOutcome {
   created: Commission[];
-  skipped: { operatorId: string; operatorName: string; message: string }[];
+  skipped: { rangeId: string; label: string; message: string }[];
 }
 
 interface RuleIssues {
@@ -293,18 +345,12 @@ function InvalidRulesModal({ issues, onOk }: { issues: RuleIssues; onOk: () => v
       </div>
       <ul className="mt-3 max-h-80 overflow-y-auto rounded-xl border border-slate-200">
         {issues.skipped.map((item) => (
-          <li key={item.operatorId} className="border-b border-slate-100 px-4 py-3 last:border-b-0">
-            <p className="text-sm font-semibold text-slate-900">{item.operatorName}</p>
+          <li key={item.rangeId} className="border-b border-slate-100 px-4 py-3 last:border-b-0">
+            <p className="text-sm font-semibold text-slate-900">{item.label}</p>
             <p className="mt-1 text-xs font-medium leading-5 text-rose-700">{item.message}</p>
           </li>
         ))}
       </ul>
     </Modal>
   );
-}
-
-function sameAmount(left: number | null | undefined, right: number | null | undefined) {
-  if (left == null && right == null) return true;
-  if (left == null || right == null) return false;
-  return Number(left) === Number(right);
 }

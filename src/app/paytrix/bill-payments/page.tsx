@@ -1160,7 +1160,7 @@ export default function OrganisationBillPaymentsPage() {
         </div>
 
         {loading ? (
-          <TableSkeleton cols={9} />
+          <TableSkeleton cols={10} />
         ) : visible.length === 0 ? (
           <EmptyState
             icon={FileText}
@@ -1197,6 +1197,7 @@ export default function OrganisationBillPaymentsPage() {
                   "Consumer",
                   "Amount",
                   "Bill Status",
+                  "Vendor",
                   "Vendor Status",
                   queue === "PAID" ? "Paid On" : "Corp Paid On",
                   "",
@@ -1270,6 +1271,9 @@ export default function OrganisationBillPaymentsPage() {
                         <TD>
                           <StatusBadge status={billStatusOf(p)} />
                         </TD>
+                        <TD className={p.billAssignedTo === "VENDOR" ? "font-medium text-slate-900" : "text-slate-300"}>
+                          {p.billAssignedTo === "VENDOR" ? p.billAssignedToName || "—" : "—"}
+                        </TD>
                         <TD>
                           <StatusBadge status={vendorBadge.status} label={vendorBadge.label} />
                         </TD>
@@ -1286,7 +1290,7 @@ export default function OrganisationBillPaymentsPage() {
                       </TR>
                       {expanded && (
                         <TR className="hover:bg-transparent">
-                          <TD colSpan={9} className="bg-slate-50 px-4 py-3 whitespace-normal!">
+                          <TD colSpan={10} className="bg-slate-50 px-4 py-3 whitespace-normal!">
                             <PaymentDetail
                               payment={p}
                               copiedKey={copiedKey}

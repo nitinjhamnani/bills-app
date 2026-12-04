@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Download, FileText, PlusCircle, Receipt, SlidersHorizontal, Wallet } from "lucide-react";
+import { Download, FileText, MinusCircle, PlusCircle, Receipt, SlidersHorizontal, Wallet } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { getUser } from "@/lib/auth";
 import { ProofModal } from "@/components/ProofModal";
@@ -38,7 +38,12 @@ const CATEGORY_LABELS: Record<string, string> = {
   FASTAG: "FASTag",
 };
 
-function categoryLabel(category: string) {
+function categoryLabel(category: string, entryType?: string) {
+  if (category === "ADJUSTMENT") {
+    if (entryType === "DEBIT") return "Manual deduction";
+    if (entryType === "CREDIT") return "Manual credit";
+    return "Manual adjustment";
+  }
   if (CATEGORY_LABELS[category]) return CATEGORY_LABELS[category];
   return category
     .toLowerCase()
@@ -85,6 +90,10 @@ export function TransactionsTab({ clientId }: { clientId: string }) {
   const [addAmount, setAddAmount] = useState("");
   const [addNote, setAddNote] = useState("");
   const [addingFunds, setAddingFunds] = useState(false);
+  const [deductOpen, setDeductOpen] = useState(false);
+  const [deductAmount, setDeductAmount] = useState("");
+  const [deductNote, setDeductNote] = useState("");
+  const [deducting, setDeducting] = useState(false);
 
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const [entryType, setEntryType] = useState<EntryTypeFilter>("ALL");
@@ -158,6 +167,33 @@ export function TransactionsTab({ clientId }: { clientId: string }) {
       toast.error(err instanceof ApiError ? err.message : "Failed to credit wallet");
     } finally {
       setAddingFunds(false);
+    }
+  }
+
+  async function handleDeduct(e: React.FormEvent) {
+    e.preventDefault();
+    setDeducting(true);
+    try {
+      const updated = await apiFetch<ClientWallet>(
+        `/api/v1/paytrix/wallets/${clientId}/debit`,
+        {
+          method: "POST",
+          body: {
+            amount: Number(deductAmount),
+            note: deductNote.trim(),
+          },
+        },
+      );
+      toast.success(`${inr(Number(deductAmount))} deducted from wallet`);
+      setDeductOpen(false);
+      setDeductAmount("");
+      setDeductNote("");
+      setBalance(updated.balance);
+      await loadWalletAndLedger();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Failed to deduct money");
+    } finally {
+      setDeducting(false);
     }
   }
 
@@ -291,7 +327,7 @@ export function TransactionsTab({ clientId }: { clientId: string }) {
     return visible.map((e) => [
       new Date(e.createdAt).toLocaleString(),
       e.entryType,
-      categoryLabel(e.category),
+      categoryLabel(e.category, e.entryType),
       e.amount,
       e.balanceAfter,
       e.description ?? "",
@@ -366,6 +402,12 @@ export function TransactionsTab({ clientId }: { clientId: string }) {
     balance != null && Number.isFinite(creditAmount) && creditAmount > 0
       ? balance + creditAmount
       : null;
+  const deduction = Number(deductAmount);
+  const balanceAfterDeduction =
+    balance != null && Number.isFinite(deduction) && deduction > 0
+      ? balance - deduction
+      : null;
+  const deductionTooHigh = balanceAfterDeduction != null && balanceAfterDeduction < 0;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto">
@@ -388,16 +430,29 @@ export function TransactionsTab({ clientId }: { clientId: string }) {
           </div>
         </div>
         {canCreditWallet && (
-          <Button
-            icon={<PlusCircle size={16} />}
-            onClick={() => {
-              setAddAmount("");
-              setAddNote("");
-              setAddFundsOpen(true);
-            }}
-          >
-            Add money
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            <Button
+              variant="outline"
+              icon={<MinusCircle size={16} />}
+              onClick={() => {
+                setDeductAmount("");
+                setDeductNote("");
+                setDeductOpen(true);
+              }}
+            >
+              Deduct money
+            </Button>
+            <Button
+              icon={<PlusCircle size={16} />}
+              onClick={() => {
+                setAddAmount("");
+                setAddNote("");
+                setAddFundsOpen(true);
+              }}
+            >
+              Add money
+            </Button>
+          </div>
         )}
       </div>
 
@@ -611,6 +666,59 @@ export function TransactionsTab({ clientId }: { clientId: string }) {
           {nextBalance != null && (
             <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
               New wallet balance will be <strong className="font-mono text-slate-900">{inr(nextBalance)}</strong>.
+            </p>
+          )}
+        </form>
+      </Modal>
+
+      <Modal
+        open={deductOpen}
+        onClose={() => setDeductOpen(false)}
+        title="Deduct money"
+        description="Takes money out of this wallet immediately. The note is stored on the ledger."
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDeductOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              form="wallet-deduct-form"
+              type="submit"
+              variant="danger"
+              loading={deducting}
+              disabled={!Number.isFinite(deduction) || deduction <= 0 || !deductNote.trim() || deductionTooHigh}
+            >
+              Deduct money
+            </Button>
+          </>
+        }
+      >
+        <form id="wallet-deduct-form" onSubmit={handleDeduct} className="flex flex-col gap-4">
+          <Field
+            label="Amount (₹)"
+            type="number"
+            required
+            min={0.01}
+            step="0.01"
+            value={deductAmount}
+            onChange={(e) => setDeductAmount(e.target.value)}
+            placeholder="5000"
+          />
+          <Field
+            label="Note"
+            required
+            value={deductNote}
+            onChange={(e) => setDeductNote(e.target.value)}
+            placeholder="Why this money is being deducted"
+          />
+          {balanceAfterDeduction != null && (
+            <p className={cn(
+              "rounded-xl px-3 py-2 text-xs",
+              deductionTooHigh ? "bg-rose-50 text-rose-800" : "bg-slate-50 text-slate-600",
+            )}>
+              {deductionTooHigh
+                ? "This is more than the wallet balance."
+                : <>New wallet balance will be <strong className="font-mono text-slate-900">{inr(balanceAfterDeduction)}</strong>.</>}
             </p>
           )}
         </form>

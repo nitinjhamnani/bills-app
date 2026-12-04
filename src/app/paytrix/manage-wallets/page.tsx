@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { History, Inbox, PlusCircle, Search, Wallet as WalletIcon } from "lucide-react";
+import { History, Inbox, MinusCircle, PlusCircle, Search, Wallet as WalletIcon } from "lucide-react";
 import { AuditLogTab } from "@/app/paytrix/manage-wallets/AuditLogTab";
 import { apiFetch, ApiError } from "@/lib/api-client";
 import { getUser } from "@/lib/auth";
@@ -60,6 +60,11 @@ const MODE_LABELS: Record<string, string> = {
   OTHER: "Other",
 };
 
+function categoryLabel(category: string, entryType: string) {
+  if (category === "ADJUSTMENT") return entryType === "DEBIT" ? "Manual deduction" : "Manual credit";
+  return CATEGORY_LABELS[category] ?? category;
+}
+
 function inr(amount: number) {
   return `₹${amount.toLocaleString("en-IN")}`;
 }
@@ -115,6 +120,10 @@ export default function ManageWalletsPage() {
   const [addAmount, setAddAmount] = useState("");
   const [addNote, setAddNote] = useState("");
   const [addingFunds, setAddingFunds] = useState(false);
+  const [deductOpen, setDeductOpen] = useState(false);
+  const [deductAmount, setDeductAmount] = useState("");
+  const [deductNote, setDeductNote] = useState("");
+  const [deducting, setDeducting] = useState(false);
   const [proofId, setProofId] = useState<string | null>(null);
 
   async function loadPending() {
@@ -228,6 +237,33 @@ export default function ManageWalletsPage() {
     }
   }
 
+  function openDeduct() {
+    setDeductAmount("");
+    setDeductNote("");
+    setDeductOpen(true);
+  }
+
+  async function submitDeduct(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selected) return;
+    setDeducting(true);
+    try {
+      const updated = await apiFetch<ClientWallet>(
+        `/api/v1/paytrix/wallets/${selected.clientId}/debit`,
+        { method: "POST", body: { amount: Number(deductAmount), note: deductNote } },
+      );
+      toast.success(`${inr(Number(deductAmount))} deducted from ${selected.clientName}'s wallet`);
+      setDeductOpen(false);
+      setSelected(updated);
+      await loadWallets();
+      await loadLedger(updated.clientId);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "Failed to deduct money");
+    } finally {
+      setDeducting(false);
+    }
+  }
+
   const visibleTopups = useMemo(() => {
     const query = topupSearch.trim().toLowerCase();
     if (!query) return pending;
@@ -266,7 +302,7 @@ export default function ManageWalletsPage() {
     return ledger.filter((entry) => {
       if (ledgerFilter !== "ALL" && entry.entryType !== ledgerFilter) return false;
       if (!query) return true;
-      const category = CATEGORY_LABELS[entry.category] ?? entry.category;
+      const category = categoryLabel(entry.category, entry.entryType);
       return (
         category.toLowerCase().includes(query) ||
         (entry.description ?? "").toLowerCase().includes(query)
@@ -279,12 +315,18 @@ export default function ManageWalletsPage() {
     selected && Number.isFinite(creditAmount) && creditAmount > 0
       ? selected.balance + creditAmount
       : null;
+  const deduction = Number(deductAmount);
+  const balanceAfterDeduction =
+    selected && Number.isFinite(deduction) && deduction > 0
+      ? selected.balance - deduction
+      : null;
+  const deductionTooHigh = balanceAfterDeduction != null && balanceAfterDeduction < 0;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <PageHeader
         title="Manage wallets"
-        description="Review top-ups, credit a wallet, or read who moved wallet money."
+        description="Review top-ups, add or deduct wallet money, or read who moved it."
       />
 
       <div className="flex shrink-0 gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
@@ -507,7 +549,7 @@ export default function ManageWalletsPage() {
               <EmptyState
                 icon={WalletIcon}
                 title="Select a wallet"
-                description="Choose a client to see the balance, add money, or read the ledger."
+                description="Choose a client to see the balance, add or deduct money, or read the ledger."
               />
             ) : (
               <>
@@ -531,9 +573,14 @@ export default function ManageWalletsPage() {
                     </div>
                   </div>
                   {isAdmin && (
-                    <Button icon={<PlusCircle size={16} />} onClick={openAddFunds}>
-                      Add money
-                    </Button>
+                    <div className="flex shrink-0 gap-2">
+                      <Button variant="outline" icon={<MinusCircle size={16} />} onClick={openDeduct}>
+                        Deduct money
+                      </Button>
+                      <Button icon={<PlusCircle size={16} />} onClick={openAddFunds}>
+                        Add money
+                      </Button>
+                    </div>
                   )}
                 </div>
 
@@ -614,7 +661,7 @@ export default function ManageWalletsPage() {
                                 {credit ? "Credit" : "Debit"}
                               </span>
                             </TD>
-                            <TD>{CATEGORY_LABELS[entry.category] ?? entry.category}</TD>
+                            <TD>{categoryLabel(entry.category, entry.entryType)}</TD>
                             <TD
                               className={cn(
                                 "font-mono text-sm font-semibold",
@@ -696,6 +743,74 @@ export default function ManageWalletsPage() {
             {nextBalance != null && (
               <p className="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-800">
                 Balance after this credit: {inr(nextBalance)}
+              </p>
+            )}
+          </form>
+        )}
+      </Modal>
+      <Modal
+        open={deductOpen}
+        onClose={() => setDeductOpen(false)}
+        title="Deduct money"
+        description={
+          selected
+            ? `Takes money out of ${selected.clientName}'s wallet immediately. The note is stored on the ledger.`
+            : undefined
+        }
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDeductOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              form="deduct-funds-form"
+              type="submit"
+              variant="danger"
+              loading={deducting}
+              disabled={!(deduction > 0) || !deductNote.trim() || deductionTooHigh}
+            >
+              Deduct money
+            </Button>
+          </>
+        }
+      >
+        {selected && (
+          <form id="deduct-funds-form" onSubmit={submitDeduct} className="flex flex-col gap-5">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <p className="text-[11px] font-medium text-slate-400">Current balance</p>
+              <p className="mt-1 font-mono text-lg font-semibold text-slate-900">
+                {inr(selected.balance)}
+              </p>
+            </div>
+            <Field
+              label="Amount"
+              type="number"
+              min={0.01}
+              step="0.01"
+              required
+              inputMode="decimal"
+              value={deductAmount}
+              onChange={(e) => setDeductAmount(e.target.value)}
+              placeholder="0.00"
+            />
+            <Field
+              label="Note"
+              required
+              hint="Shown on the ledger, so say why this money was deducted."
+              value={deductNote}
+              onChange={(e) => setDeductNote(e.target.value)}
+              placeholder="Wrong credit reversed"
+            />
+            {balanceAfterDeduction != null && (
+              <p
+                className={cn(
+                  "rounded-lg px-3 py-2 text-xs font-medium",
+                  deductionTooHigh ? "bg-rose-50 text-rose-800" : "bg-indigo-50 text-indigo-800",
+                )}
+              >
+                {deductionTooHigh
+                  ? "This is more than the wallet balance."
+                  : `Balance after this deduction: ${inr(balanceAfterDeduction)}`}
               </p>
             )}
           </form>
