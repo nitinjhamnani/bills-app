@@ -13,7 +13,9 @@ import type { SpendByServiceRow } from "@/lib/types";
 
 export default function ClientSpendByServiceReportPage() {
   const toast = useToast();
-  const clientId = getUser()?.clientId ?? "";
+  const user = getUser();
+  const clientId = user?.clientId ?? "";
+  const branchUser = user?.role === "BRANCH_USER";
   const range = useReportRange();
   const [rows, setRows] = useState<SpendByServiceRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -55,7 +57,12 @@ export default function ClientSpendByServiceReportPage() {
       <ReportPageHeader
         backHref="/client/reports"
         title="Spend by Service"
-        description={reportPeriodDescription(range, "Choose dates to see where wallet payments went.")}
+        description={reportPeriodDescription(
+          range,
+          branchUser
+            ? "Choose dates to see where this branch's wallet payments went."
+            : "Choose dates to see where wallet payments went.",
+        )}
         actions={<DateRangeFilter range={range} running={loading} />}
       />
       <ReportTable
@@ -64,7 +71,7 @@ export default function ClientSpendByServiceReportPage() {
         rows={range.generated ? rows : []}
         columns={columns}
         exportFilename={`spend-by-service-${range.applied.from}-to-${range.applied.to}`}
-        exportMeta={{ generatedFor: getUser()?.displayName ?? "Client", dateRange: `${range.applied.from} to ${range.applied.to}` }}
+        exportMeta={{ generatedFor: user?.displayName ?? "Client", dateRange: `${range.applied.from} to ${range.applied.to}` }}
         emptyIcon={PieChart}
         emptyTitle={!range.generated ? "Nothing to show yet" : "No paid bills in these dates"}
         emptyDescription={!range.generated ? "Use Choose dates at the top to pick a period." : "Try a wider date range."}

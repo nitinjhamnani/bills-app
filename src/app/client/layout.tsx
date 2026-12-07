@@ -31,7 +31,7 @@ const CORPORATE_NAV: Array<NavLink & { roles?: Role[] }> = [
   { href: "/client/wallet", label: "Wallet", icon: Wallet, group: "Management", roles: ["CORP_ADMIN"] },
   { href: "/client/branches", label: "Branches", icon: GitBranch, group: "Management", roles: ["CORP_ADMIN"] },
   { href: "/client/users", label: "Users", icon: Users, group: "Management", roles: ["CORP_ADMIN"] },
-  { href: "/client/reports", label: "Reports", icon: BarChart3, group: "Management", roles: ["CORP_ADMIN"] },
+  { href: "/client/reports", label: "Reports", icon: BarChart3, group: "Management", roles: ["CORP_ADMIN", "BRANCH_USER"] },
   { href: "/client/earnings", label: "Rewards wallet", icon: IndianRupee, group: "Rewards", roles: ["CORP_ADMIN"] },
   { href: "/client/support", label: "Support", icon: MessageCircle, group: "Support & Settings" },
   { href: "/client/settings", label: "Settings", icon: Settings, group: "Support & Settings" },
@@ -52,7 +52,7 @@ function ClientShell({
   const [account, setAccount] = useState<ClientAccount | null>(null);
   const branchBlocked =
     user.role === "BRANCH_USER" &&
-    ["/client/wallet", "/client/reports", "/client/users", "/client/branches", "/client/rules", "/client/earnings"].some(
+    ["/client/wallet", "/client/users", "/client/branches", "/client/rules", "/client/earnings"].some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     );
   const earningsBlocked =
