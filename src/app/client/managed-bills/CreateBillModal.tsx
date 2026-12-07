@@ -7,7 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Field, SearchableSelect } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
 
-const OFFERED_CATEGORIES = [
+export const OFFERED_CATEGORIES = [
   "Electricity",
   "Mobile Postpaid",
   "LPG Gas",

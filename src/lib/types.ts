@@ -541,6 +541,12 @@ export interface BulkRowResult {
   error: string | null;
 }
 
+export interface BulkCreateResult {
+  created: number;
+  duplicates: number;
+  rows: BulkRowResult[];
+}
+
 export interface WalletStatement {
   openingBalance: number;
   closingBalance: number;

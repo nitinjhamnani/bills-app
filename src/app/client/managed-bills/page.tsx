@@ -1,22 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, Copy, Download, FileText, Plus, Search, Upload } from "lucide-react";
-import { apiFetch, ApiError, extractErrorMessage, trackedFetch } from "@/lib/api-client";
-import { getToken, getUser } from "@/lib/auth";
+import { Check, ChevronRight, Copy, FileText, Plus, Search, Upload } from "lucide-react";
+import { apiFetch, ApiError } from "@/lib/api-client";
+import { getUser } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ListCard } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
 import { Table, THead, TBody, TR, TD } from "@/components/ui/Table";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
-import type { BulkRowResult, ManagedBill } from "@/lib/types";
-import { API_BASE_URL } from "@/lib/workspace";
+import type { ManagedBill } from "@/lib/types";
+import { BulkUploadModal } from "./BulkUploadModal";
 import { CreateBillModal } from "./CreateBillModal";
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -97,12 +96,7 @@ export default function ManagedBillsPage() {
   }
 
   const [modalOpen, setModalOpen] = useState(false);
-
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
-  const [bulkResults, setBulkResults] = useState<BulkRowResult[] | null>(null);
-  const [bulkUploading, setBulkUploading] = useState(false);
-  const [templateDownloading, setTemplateDownloading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function load(silent = false) {
     if (!silent) setLoading(true);
@@ -131,66 +125,6 @@ export default function ManagedBillsPage() {
     load(true);
     window.setTimeout(() => load(true), 3000);
     window.setTimeout(() => load(true), 8000);
-  }
-
-  async function downloadTemplate() {
-    setTemplateDownloading(true);
-    try {
-      const response = await trackedFetch(
-        `${API_BASE_URL}/api/v1/clients/${clientId}/managed-bills/bulk/template`,
-        { headers: { Authorization: `Bearer ${getToken()}` } },
-      );
-      if (!response.ok) {
-        throw new Error(
-          await extractErrorMessage(response, `Download failed with status ${response.status}`),
-        );
-      }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "managed-bills-upload-template.xlsx";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to download template");
-    } finally {
-      setTemplateDownloading(false);
-    }
-  }
-
-  async function uploadBulk(file: File) {
-    setBulkUploading(true);
-    setBulkResults(null);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const response = await trackedFetch(
-        `${API_BASE_URL}/api/v1/clients/${clientId}/managed-bills/bulk`,
-        {
-          method: "POST",
-          headers: { Authorization: `Bearer ${getToken()}` },
-          body: formData,
-        },
-      );
-      if (!response.ok) {
-        throw new Error(
-          await extractErrorMessage(response, `Upload failed with status ${response.status}`),
-        );
-      }
-      const results = (await response.json()) as BulkRowResult[];
-      setBulkResults(results);
-      const ok = results.filter((row) => row.success).length;
-      toast.success(`${ok}/${results.length} bills created`);
-      await load();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Bulk upload failed");
-    } finally {
-      setBulkUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
   }
 
   const searched = useMemo(() => {
@@ -231,10 +165,7 @@ export default function ManagedBillsPage() {
             <Button
               variant="outline"
               icon={<Upload size={16} />}
-              onClick={() => {
-                setBulkResults(null);
-                setBulkModalOpen(true);
-              }}
+              onClick={() => setBulkModalOpen(true)}
             >
               Bulk upload
             </Button>
@@ -400,53 +331,14 @@ export default function ManagedBillsPage() {
         onCreated={billCreated}
       />
 
-      <Modal
+      <BulkUploadModal
         open={bulkModalOpen}
+        clientId={clientId}
+        branches={chooseBranch ? branches : undefined}
+        fixedBranchId={!chooseBranch && branches.length === 1 ? branches[0].id : undefined}
         onClose={() => setBulkModalOpen(false)}
-        title="Bulk upload"
-        description="Download the template and pick the category and service provider from the lists in the spreadsheet. Then enter the consumer number and upload it. Each row is created and fetched."
-      >
-        <div className="flex flex-col gap-4">
-          <Button
-            variant="outline"
-            icon={<Download size={16} />}
-            loading={templateDownloading}
-            onClick={downloadTemplate}
-          >
-            Download Excel template
-          </Button>
-          <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-6 text-sm text-slate-500 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40">
-            <Upload size={16} />
-            {bulkUploading ? "Uploading..." : "Choose a filled-in .xlsx file"}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.xls"
-              disabled={bulkUploading}
-              onChange={(e) => e.target.files?.[0] && uploadBulk(e.target.files[0])}
-              className="hidden"
-            />
-          </label>
-          {bulkResults && (
-            <ul className="flex max-h-72 flex-col gap-2 overflow-auto">
-              {bulkResults.map((row) => (
-                <li
-                  key={row.row}
-                  className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-700">Row {row.row}</p>
-                    <p className="mt-0.5 text-xs break-words text-slate-500">
-                      {row.success ? row.billId : row.error}
-                    </p>
-                  </div>
-                  <StatusBadge status={row.success ? "SUCCESS" : "FAILED"} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </Modal>
+        onUploaded={() => load(true)}
+      />
     </div>
   );
 }
