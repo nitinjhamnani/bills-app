@@ -14,7 +14,7 @@ export interface SearchableOption {
 export interface SearchableSelectProps {
   label: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   /** When set, the menu toggles several values and stays open. */
   multiple?: boolean;
   values?: string[];
@@ -210,7 +210,7 @@ export function SearchableSelect({
       return;
     }
     setCachedSelected(option);
-    onChange(option.value);
+    onChange?.(option.value);
     setOpen(false);
   }
 
@@ -465,7 +465,7 @@ export function SearchableSelect({
                 event.stopPropagation();
                 setCachedSelected(null);
                 if (multiple) onValuesChange?.([]);
-                else onChange("");
+                else onChange?.("");
               }}
               className="rounded-md p-0.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
             >
